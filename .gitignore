@@ -24,3 +24,14 @@ node_modules/
 # OS
 .DS_Store
 Thumbs.db
+
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+.env
+*.log
+staticfiles/
+media/
+.ruff_cache/
+.pytest_cache/
