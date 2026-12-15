@@ -112,6 +112,8 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+# tell django to use the custom user
+AUTH_USER_MODEL = "accounts.User"
 
 
 # Internationalization
@@ -135,12 +137,12 @@ STATICFILES_DIRS = [BASE_DIR /"static"]
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# IS NOT VALID DJANGO CONFIGURATION
+# MAILERS = {
+#     'default': {
+#         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+#     },
+# }
 
 REST_FRAMEWORK = {
     # Tells DRF to use drf-spectacular for generating schemas
@@ -148,8 +150,8 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'Sonia Engineering School',
-    'DESCRIPTION': 'Sonia Engineering school Users api endpoints',
+    'TITLE': 'Ordelyx API',
+    'DESCRIPTION': 'B2B Parts Sourcing and Quotation Management Platform',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
     'COMPONENT_SPLIT_REQUEST': True, 
