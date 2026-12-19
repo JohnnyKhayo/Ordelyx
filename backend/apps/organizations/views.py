@@ -1,4 +1,3 @@
-
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 
@@ -37,6 +36,7 @@ class OrganizationDetailView(generics.RetrieveUpdateAPIView):
         permissions.IsAuthenticated,
         IsOrganizationOwnerOrAdmin,
     ]
+    lookup_field = "slug"  # Required when using <slug:slug> in URLs
 
     def get_queryset(self):
         return Organization.objects.filter(
