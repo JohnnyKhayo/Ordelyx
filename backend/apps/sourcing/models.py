@@ -174,3 +174,28 @@ class SupplierOffer(TimeStampedModel):
     available_quantity = models.DecimalField(_("available quantity"), max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))],)
     lead_time_days = models.PositiveIntegerField(_("delivery lead time (days)"),null=True,blank=True,)
     valid_until = models.DateField(_("offer valid until"), null=True, blank=True)
+
+    commercial_terms = models.TextField(_("commercial & delivery terms"), blank=True)
+    status = models.CharField(_("status"), max_length=20,choices=Status.choices,default=Status.SUBMITTED,)
+    notes = models.TextField(_("notes"), blank=True)
+
+    class Meta:
+        verbose_name = _("supplier offer")
+        verbose_name_plural = _("supplier offers")
+        ordering = ["unit_price", "lead_time_days", "-created_at"]
+        indexes = [
+            models.Index(fields=["organization", "sourcing_request"], name="offer_org_request_idx"),
+            models.Index(fields=["organization", "status"], name="offer_org_status_idx"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.sourcing_request_id and self.organization_id:
+            if self.sourcing_request.organization_id != self.organization_id:
+                raise ValidationError({"sourcing_request": "Sourcing request must belong to the same organization."})
+        if self.supplier_id and self.organization_id:
+            if self.supplier.organization_id != self.organization_id:
+                raise ValidationError({"supplier": "Supplier must belong to the same organization."})
+
+    def __str__(self):
+        return f"{self.supplier.name} - {self.unit_price} {self.currency}"
