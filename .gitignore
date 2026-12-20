@@ -35,3 +35,4 @@ staticfiles/
 media/
 .ruff_cache/
 .pytest_cache/
+notes.txt
