@@ -31,7 +31,15 @@ class OrganizationCreateSerializer(serializers.ModelSerializer):
         if not request or not request.user.is_authenticated:
             raise serializers.ValidationError("Authentication required to create an organization.")
 
-        organization = Organization.objects.create(**validated_data)
+        for attempt in range(5):
+            try:
+                with transaction.atomic():
+                    organization = Organization.objects.create(**validated_data)
+                break
+            except IntegrityError:
+                if attempt == 4:
+                    raise serializers.ValidationError({"name": "Could not generate a unique organization URL. Please try again."})
+                
         Membership.objects.create(user=request.user,organization=organization, role=Membership.Role.OWNER,)
         return organization
 

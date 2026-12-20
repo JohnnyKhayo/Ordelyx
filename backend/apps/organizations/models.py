@@ -10,6 +10,7 @@ class Organization(models.Model):
     """
     A business workspace / tenant in Ordelyx.
     """
+    RESERVED_SLUGS = {"admin", "api", "auth", "login", "logout", "register","settings","new","create","dashboard",}
 
     name = models.CharField(_("name"), max_length=255)
     slug = models.SlugField(_("slug"), unique=True, max_length=255, blank=True,)
@@ -25,8 +26,11 @@ class Organization(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             base_slug = slugify(self.name) or "organization"
-            base_slug = base_slug[:240]
-            slug = base_slug
+
+            if base_slug in self.RESERVED_SLUGS:
+                slug = f"{base_slug}-{uuid.uuid4().hex[:8]}"
+            else:
+                slug = base_slug
 
             while Organization.objects.filter(slug=slug).exists():
                 slug = f"{base_slug}-{uuid.uuid4().hex[:8]}"
