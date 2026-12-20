@@ -36,5 +36,7 @@ urlpatterns = [
 
     # organizations
     path("api/v1/organizations/", include("apps.organizations.urls")),
+    # partners
+    path("api/v1/organizations/", include("apps.partners.urls")),
 
 ]
