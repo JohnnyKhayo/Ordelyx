@@ -160,7 +160,14 @@ SPECTACULAR_SETTINGS = {
     'COMPONENT_SPLIT_REQUEST': True, 
     "SWAGGER_UI_SETTINGS": {
         "persistAuthorization": True,
-    }
+    },
+        "ENUM_NAME_OVERRIDES": {
+        "MembershipRoleEnum": "apps.organizations.models.Membership.Role",
+        "MembershipAssignableRoleEnum": "apps.organizations.serializers.MembershipCreateSerializer.ALLOWED_ROLES",
+        "CustomerEnquiryStatusEnum": "apps.sourcing.models.CustomerEnquiry.Status",
+        "SourcingRequestStatusEnum": "apps.sourcing.models.SourcingRequest.Status",
+        "SupplierOfferStatusEnum": "apps.sourcing.models.SupplierOffer.Status",
+    },
 }
 
 # jwt
