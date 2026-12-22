@@ -28,6 +28,9 @@ class SourcingPermission(BasePermission):
     STAFF_ALLOWED_ACTIONS = {"list","retrieve","create","convert","shortlist","reject","compare_offers",}
 
     def has_permission(self, request, view):
+        if getattr(view, "swagger_fake_view", False):
+            return True
+        
         # 1. Require an authenticated, active user
         if not request.user or not request.user.is_authenticated or not request.user.is_active:
             return False
