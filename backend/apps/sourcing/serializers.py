@@ -9,7 +9,7 @@ from apps.catalog.models import Product
 from apps.organizations.models import Membership
 from apps.partners.models import Customer, Supplier
 from apps.sourcing.models import (CustomerEnquiry,SourcingRequest,SupplierOffer,)
-from apps.sourcing.services import (convert_enquiry_to_sourcing_request,record_supplier_offer,)
+from apps.sourcing.services import (convert_enquiry_to_sourcing_request,create_internal_sourcing_request,record_supplier_offer,)
 
 User = get_user_model()
 
@@ -222,13 +222,14 @@ class EnquiryConvertSerializer(TenantValidationMixin,serializers.Serializer,):
             raise AssertionError("Call is_valid() before converting an enquiry.")
 
         request = self.context.get("request")
+        created_by = request.user if request and request.user.is_authenticated else None
 
         return convert_enquiry_to_sourcing_request(
             enquiry=enquiry,
+            created_by=created_by,
             assigned_to=self.validated_data.get("assigned_to"),
             target_date=self.validated_data.get("target_date"),
             notes=self.validated_data.get("notes", ""),)
-
 
 # 3. Sourcing Request Representation
 
@@ -338,9 +339,11 @@ class SourcingRequestCreateSerializer(TenantValidationMixin,serializers.ModelSer
         return attrs
 
     def create(self, validated_data):
-        validated_data["organization"] = self.get_organization()
+        request = self.context.get("request")
+        created_by = request.user if request and request.user.is_authenticated else None
 
-        return super().create(validated_data)
+        return create_internal_sourcing_request(organization=self.get_organization(),created_by=created_by,**validated_data,)
+
 
 
 # 5. Supplier Offer Representation
@@ -470,12 +473,35 @@ class SupplierOfferCreateSerializer(TenantValidationMixin, serializers.Serialize
 
         return attrs
 
+
     def create(self, validated_data):
         data = validated_data.copy()
 
-        supersede_previous = data.pop("supersede_previous", False,)
-
+        supersede_previous = data.pop("supersede_previous", False)
         sourcing_request = data.pop("sourcing_request")
         supplier = data.pop("supplier")
 
-        return record_supplier_offer( sourcing_request=sourcing_request,supplier=supplier,supersede_previous=supersede_previous,**data,)
+        request = self.context.get("request")
+        created_by = request.user if request and request.user.is_authenticated else None
+
+        return record_supplier_offer(sourcing_request=sourcing_request,supplier=supplier,created_by=created_by,supersede_previous=supersede_previous,**data,)
+
+
+# 7. Offer Comparison Response Schema
+
+class OfferComparisonItemSerializer(SupplierOfferSerializer):
+    is_sufficient_quantity = serializers.BooleanField(read_only=True)
+    is_expired = serializers.BooleanField(read_only=True)
+
+    class Meta(SupplierOfferSerializer.Meta):
+        fields = SupplierOfferSerializer.Meta.fields + ["is_sufficient_quantity","is_expired",]
+
+
+class CurrencyOfferGroupSerializer(serializers.Serializer):
+    currency = serializers.CharField()
+    offers = OfferComparisonItemSerializer(many=True)
+
+
+class OfferComparisonResponseSerializer(serializers.Serializer):
+    sourcing_request = SourcingRequestSerializer()
+    offers_by_currency = CurrencyOfferGroupSerializer(many=True)
