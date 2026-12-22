@@ -1,9 +1,11 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from apps.organizations.models import Membership
+from apps.catalog.models import Product
+from apps.organizations.models import Membership, Organization
 from apps.sourcing.models import CustomerEnquiry, SourcingRequest
-
 
 @transaction.atomic
 def convert_enquiry_to_sourcing_request(*, enquiry: CustomerEnquiry,created_by=None,assigned_to=None,target_date=None,notes: str = "",) -> SourcingRequest:
@@ -76,3 +78,62 @@ def cancel_enquiry(*, enquiry: CustomerEnquiry) -> CustomerEnquiry:
     enquiry.status = CustomerEnquiry.Status.CANCELLED
     enquiry.save(update_fields=["status", "updated_at"])
     return enquiry
+
+@transaction.atomic
+def create_internal_sourcing_request(
+    *,
+    organization: Organization,
+    quantity: Decimal,
+    created_by=None,
+    product: Product | None = None,
+    assigned_to=None,
+    part_name: str = "",
+    part_number: str = "",
+    specifications: str = "",
+    unit_of_measure: str = "",
+    target_date=None,
+    notes: str = "",) -> SourcingRequest:
+    """
+    Creates a standalone internal SourcingRequest (not linked to a CustomerEnquiry)
+    with full tenant and membership validation.
+    """
+    if created_by is not None:
+        is_creator = Membership.objects.filter(organization=organization,user=created_by,is_active=True,).exists()
+        if not is_creator:
+            raise ValidationError({"created_by": "Creator must be an active member of this organization."})
+
+    if assigned_to is not None:
+        is_assignee = Membership.objects.filter(organization=organization,user=assigned_to,is_active=True,).exists()
+        if not is_assignee:
+            raise ValidationError({"assigned_to": "Assigned user must be an active member of this organization."})
+
+    if product is not None:
+        if product.organization_id != organization.id:
+            raise ValidationError({"product": "Product must belong to this organization."})
+        if not product.is_active:
+            raise ValidationError({"product": "Cannot link an inactive catalog product."})
+
+        resolved_name = part_name.strip() or product.name
+        resolved_sku = part_number.strip() or product.sku
+        resolved_specs = specifications.strip() or product.specifications
+        resolved_uom = unit_of_measure.strip() or product.unit_of_measure
+    else:
+        resolved_name = part_name.strip()
+        if not resolved_name:
+            raise ValidationError({"part_name": "Part name is required when no catalog product is selected."})
+        resolved_sku = part_number.strip()
+        resolved_specs = specifications.strip()
+        resolved_uom = unit_of_measure.strip() or "pcs"
+
+    return SourcingRequest.objects.create(
+        organization=organization,
+        product=product,
+        created_by=created_by,
+        assigned_to=assigned_to,
+        part_name=resolved_name,
+        part_number=resolved_sku,
+        specifications=resolved_specs,
+        quantity=quantity,
+        unit_of_measure=resolved_uom,
+        target_date=target_date,
+        notes=notes,)
