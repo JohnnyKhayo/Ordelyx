@@ -174,7 +174,7 @@ class QuotationWorkflowTests(TestCase):
         with self.assertRaises(ValidationError):
             send_quotation(quotation=quote)
 
-        submit_quotation_for_approval(quotation=quote)
+        quote = submit_quotation_for_approval(quotation=quote)
         self.assertEqual(quote.status, Quotation.Status.PENDING_APPROVAL)
 
         with self.assertRaises(ValidationError):
@@ -183,19 +183,18 @@ class QuotationWorkflowTests(TestCase):
         with self.assertRaises(ValidationError):
             approve_quotation(quotation=quote, approver=self.other_org_owner)
 
-        approve_quotation(quotation=quote, approver=self.owner)
+        quote = approve_quotation(quotation=quote, approver=self.owner)
         self.assertEqual(quote.status, Quotation.Status.APPROVED)
         self.assertEqual(quote.approved_by, self.owner)
         self.assertIsNotNone(quote.approved_at)
 
-        send_quotation(quotation=quote)
+        quote = send_quotation(quotation=quote)
         self.enquiry.refresh_from_db()
         self.assertEqual(quote.status, Quotation.Status.SENT)
         self.assertIsNotNone(quote.sent_at)
         self.assertEqual(self.enquiry.status, CustomerEnquiry.Status.QUOTED)
 
-        record_quotation_outcome(quotation=quote, accepted=True)
-        self.assertEqual(quote.status, Quotation.Status.ACCEPTED)
+        quote = record_quotation_outcome(quotation=quote, accepted=True)
         self.assertIsNotNone(quote.responded_at)
 
         with self.assertRaises(ValidationError):

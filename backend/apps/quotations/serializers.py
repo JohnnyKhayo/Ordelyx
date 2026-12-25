@@ -281,6 +281,10 @@ class QuotationCreateSerializer(TenantScopedSerializerMixin, serializers.Seriali
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.restrict_related_querysets()
+        organization = self.context.get("organization")
+        if organization is not None:
+            self.fields["items"].child.fields["product"].queryset = Product.objects.filter(
+                organization=organization)
 
     def validate_currency(self, value: str) -> str:
         return self._validate_iso_currency(value)
