@@ -119,7 +119,7 @@ class SourcingToQuotationIntegrationTests(TestCase):
             created_by=self.buyer,
             unit_price=Decimal("120.00"),
             currency="USD",
-            available_quantity=Decimal("15.000"),
+            available_quantity=Decimal("15.00"),
             valid_until=timezone.localdate() + timedelta(days=14),)
 
         offer_competing = record_supplier_offer(
@@ -128,7 +128,7 @@ class SourcingToQuotationIntegrationTests(TestCase):
             created_by=self.buyer,
             unit_price=Decimal("145.00"),
             currency="USD",
-            available_quantity=Decimal("20.000"),
+            available_quantity=Decimal("20.00"),
             valid_until=timezone.localdate() + timedelta(days=14),)
 
         self.assertEqual(offer_winning.sourcing_request_id,sourcing_req.id,)
@@ -272,7 +272,7 @@ class SourcingToQuotationIntegrationTests(TestCase):
             created_by=self.buyer,
             unit_price=Decimal("50.00"),
             currency="USD",
-            available_quantity=Decimal("10.000"),
+            available_quantity=Decimal("10.00"),
             valid_until=timezone.localdate() + timedelta(days=14),)
 
         # An unselected offer must not be accepted for costing.
