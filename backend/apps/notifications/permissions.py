@@ -13,20 +13,19 @@ class IsActiveOrganizationMember(BasePermission):
     message = "You must be an active member of this organization."
 
     def has_permission(self, request, view):
+        if getattr(view, "swagger_fake_view", False):
+            return True
+
         user = request.user
         organization = getattr(request, "organization", None)
 
-        if not user or not user.is_authenticated:
-            return False
-
-        if not user.is_active:
+        if not user or not user.is_authenticated or not user.is_active:
             return False
 
         if organization is None or not organization.is_active:
             raise Http404("Organization not found.")
 
-        is_member = Membership.objects.filter(
-            organization=organization,user=user,is_active=True,user__is_active=True,).exists()
+        is_member = Membership.objects.filter(organization=organization,user=user,is_active=True,user__is_active=True,).exists()
 
         if not is_member:
             raise Http404("Organization not found.")
