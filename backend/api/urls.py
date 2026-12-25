@@ -42,7 +42,7 @@ urlpatterns = [
     path("api/v1/organizations/",include("apps.catalog.urls"),),
     path("api/v1/organizations/",include("apps.sourcing.urls"),),
     # quotations 
-    path("organizations/",include("apps.quotations.urls"),),
+    path("api/v1/organizations/",include("apps.quotations.urls"),),
     # notifications
     path("api/v1/organizations/", include("apps.notifications.urls")),
 ]
