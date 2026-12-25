@@ -48,6 +48,7 @@ class CostingServiceTests(TestCase):
             currency="USD",
             available_quantity=Decimal("20.00"),)
         select_supplier_offer(offer=self.selected_offer)
+        self.selected_offer.refresh_from_db()
 
     def test_multi_currency_markup_calculation(self):
         # Supplier in USD (10 * 50.00 = 500.00 USD @ 130.00 = 65,000.00 KES)
