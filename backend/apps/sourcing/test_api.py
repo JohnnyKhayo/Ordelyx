@@ -88,7 +88,7 @@ class SourcingAPITests(APITestCase):
         self.assertEqual(self.client.get(self.enq_detail_url(self.other_enquiry.id)).status_code,
             status.HTTP_404_NOT_FOUND,)
         self.assertEqual(
-            self.client.delete(self.enq_detail_url(self.enquiry.id)).status_code, status.HTTP_405_METHOD_NOT_ALLOWED,)
+            self.client.delete(self.enq_detail_url(self.enquiry.id)).status_code, status.HTTP_403_FORBIDDEN,)
 
     def test_end_to_end_sourcing_api_and_role_matrix(self):
         # 1. STAFF converts enquiry to sourcing request and records KES + USD offers
