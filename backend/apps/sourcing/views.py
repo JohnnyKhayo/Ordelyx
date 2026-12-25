@@ -411,16 +411,15 @@ class SupplierOfferViewSet(
         output = SupplierOfferSerializer(updated_offer,context=self.get_serializer_context(),)
 
         return Response(output.data,status=status.HTTP_200_OK,)
-
-    @extend_schema(request=None,responses={200: SupplierOfferSerializer},)
-    @action(detail=True,methods=["post"],url_path="select",)
+    
+    @extend_schema(request=None, responses={200: SupplierOfferSerializer})
+    @action(detail=True, methods=["post"], url_path="select")
     def select(self, request, slug=None, pk=None):
         """
         Select a supplier offer for a sourcing request.
         """
         offer = self.get_object()
-
-        updated_offer = _call_service(select_supplier_offer, offer=offer,)
+        updated_offer = _call_service(select_supplier_offer,offer=offer, selected_by=request.user,)
         output = SupplierOfferSerializer(updated_offer,context=self.get_serializer_context(),)
         
-        return Response(output.data,status=status.HTTP_200_OK,)
+        return Response(output.data, status=status.HTTP_200_OK)   
