@@ -8,7 +8,8 @@ from apps.organizations.models import Membership, Organization
 from apps.sourcing.models import CustomerEnquiry, SourcingRequest
 
 @transaction.atomic
-def convert_enquiry_to_sourcing_request(*, enquiry: CustomerEnquiry,created_by=None,assigned_to=None,target_date=None,notes: str = "",) -> SourcingRequest:
+def convert_enquiry_to_sourcing_request(
+    *,enquiry: CustomerEnquiry,created_by=None,assigned_to=None,target_date=None,notes: str = "",) -> SourcingRequest:
     """
     Idempotently converts a CustomerEnquiry into an active SourcingRequest.
     If an active (non-cancelled) SourcingRequest already exists for this enquiry,
@@ -16,12 +17,25 @@ def convert_enquiry_to_sourcing_request(*, enquiry: CustomerEnquiry,created_by=N
     """
     enquiry = CustomerEnquiry.objects.select_for_update().get(pk=enquiry.pk)
 
+    if created_by is not None:
+        is_creator_member = Membership.objects.filter(
+            organization=enquiry.organization,user=created_by,user__is_active=True,is_active=True,).exists()
+        if not is_creator_member:
+            raise ValidationError({"created_by": "Creator must be an active member of this organization."})
+
+    if assigned_to is not None:
+        is_assignee_member = Membership.objects.filter(organization=enquiry.organization,user=assigned_to,user__is_active=True,is_active=True,).exists()
+        if not is_assignee_member:
+            raise ValidationError({"assigned_to": "Assigned user must be an active member of this organization."})
+
     if enquiry.status in {CustomerEnquiry.Status.CLOSED, CustomerEnquiry.Status.CANCELLED}:
         raise ValidationError({"status": f"Cannot convert an enquiry with status '{enquiry.status}'."})
 
-    existing_request = (SourcingRequest.objects.filter(enquiry=enquiry)
+    existing_request = (
+        SourcingRequest.objects.filter(enquiry=enquiry)
         .exclude(status=SourcingRequest.Status.CANCELLED)
         .first())
+    
     if existing_request is not None:
         return existing_request
 
